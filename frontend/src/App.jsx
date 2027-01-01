@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import AuthPage from './features/auth/AuthPage.jsx';
+import SettingsPage from './features/partner/SettingsPage.jsx';
 import CustomerLayout from './layouts/CustomerLayout.jsx';
 import PartnerLayout from './layouts/PartnerLayout.jsx';
 import { RequireRole } from './routes/RouteGuards.jsx';
@@ -35,7 +36,7 @@ function AppRoutes() {
         <Route path="dishes" element={<PlaceholderPage title="Dishes" />} />
         <Route path="reviews" element={<PlaceholderPage title="Reviews" />} />
         <Route path="earnings" element={<PlaceholderPage title="Earnings" />} />
-        <Route path="settings" element={<PlaceholderPage title="Settings" />} />
+        <Route path="settings" element={<SettingsPage />} />
       </Route>
     </Route>
     <Route path="*" element={<Navigate to="/" replace />} />

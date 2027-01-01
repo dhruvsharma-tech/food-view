@@ -1,0 +1,24 @@
+.restaurant-settings { display: grid; gap: 1rem; max-width: 58rem; }
+.restaurant-settings__form { display: grid; gap: 1rem; }
+.restaurant-settings__card { display: grid; gap: 1rem; padding: 1.25rem; background: var(--color-surface); border: 1px solid var(--color-rule); }
+.restaurant-settings__card h2 { display: flex; align-items: center; gap: .55rem; margin: 0; font-size: 1.2rem; }
+.restaurant-settings__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.restaurant-settings__full { grid-column: 1 / -1; }
+.restaurant-settings__location { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; color: var(--color-muted); }
+.restaurant-settings__hint { margin: 0; color: var(--color-muted); font-size: .9rem; }
+.restaurant-settings__hours { display: grid; gap: .65rem; }
+.restaurant-settings__hour-row { display: grid; grid-template-columns: minmax(5rem, 1fr) auto minmax(6rem, .8fr) auto minmax(6rem, .8fr); align-items: center; gap: .65rem; }
+.restaurant-settings__hour-row .input { min-width: 0; }
+.restaurant-settings__check { display: flex; align-items: center; gap: .45rem; }
+.restaurant-settings__open-toggle { padding-top: .9rem; border-top: 1px solid var(--color-rule); font-weight: 700; }
+.restaurant-settings__status { margin: 0; }
+.restaurant-settings__actions { display: flex; justify-content: flex-end; }
+
+@media (max-width: 40rem) {
+  .restaurant-settings__grid { grid-template-columns: 1fr; }
+  .restaurant-settings__full { grid-column: auto; }
+  .restaurant-settings__hour-row { grid-template-columns: 1fr auto; }
+  .restaurant-settings__hour-row input[type='time'] { grid-column: 1; }
+  .restaurant-settings__hour-row > span { display: none; }
+  .restaurant-settings__location { align-items: flex-start; }
+}

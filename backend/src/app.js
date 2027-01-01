@@ -8,6 +8,7 @@ import { AppError } from './lib/errors.js';
 import { errorHandler, notFound } from './middleware/errors.js';
 import { checkOrigin } from './middleware/origin.js';
 import authRoutes from './modules/auth/routes.js';
+import restaurantRoutes from './modules/restaurants/routes.js';
 import { requireAuth, requireRole } from './modules/auth/middleware.js';
 
 const app = express();
@@ -35,6 +36,7 @@ app.get('/api/health', (_req, res) => {
   res.json({ ok: true, service: 'foodview-api', timestamp: new Date().toISOString() });
 });
 app.use('/api/auth', authRoutes);
+app.use('/api/restaurants', restaurantRoutes);
 app.get('/api/cart', requireAuth, requireRole('CUSTOMER'), (_req, res) => res.json({ items: [] }));
 app.get('/api/partner/overview', requireAuth, requireRole('FOOD_PARTNER'), (_req, res) => res.json({ ready: false }));
 app.get('/api', (_req, res) => res.json({ name: 'FoodView API', version: '1.0.0' }));
