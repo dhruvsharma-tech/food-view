@@ -1,10 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import cors from 'cors';
+import cookieParser from 'cookie-parser';
 import express from 'express';
 import helmet from 'helmet';
 import { env } from './config/env.js';
 import { AppError } from './lib/errors.js';
 import { errorHandler, notFound } from './middleware/errors.js';
+import { checkOrigin } from './middleware/origin.js';
+import authRoutes from './modules/auth/routes.js';
+import { requireAuth, requireRole } from './modules/auth/middleware.js';
 
 const app = express();
 const allowedOrigins = new Set([env.CLIENT_URL, 'http://localhost:5173', 'http://127.0.0.1:5173']);
@@ -24,10 +28,15 @@ app.use(cors({
   },
 }));
 app.use(express.json({ limit: '1mb' }));
+app.use(cookieParser());
+app.use(checkOrigin);
 
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true, service: 'foodview-api', timestamp: new Date().toISOString() });
 });
+app.use('/api/auth', authRoutes);
+app.get('/api/cart', requireAuth, requireRole('CUSTOMER'), (_req, res) => res.json({ items: [] }));
+app.get('/api/partner/overview', requireAuth, requireRole('FOOD_PARTNER'), (_req, res) => res.json({ ready: false }));
 app.get('/api', (_req, res) => res.json({ name: 'FoodView API', version: '1.0.0' }));
 
 app.use(notFound);
