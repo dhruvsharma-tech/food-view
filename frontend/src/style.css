@@ -1,0 +1,46 @@
+@import 'tailwindcss';
+
+:root {
+  font-family: Arial, sans-serif;
+  color: #30241f;
+  background: #fcf8f1;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+}
+
+.app-shell {
+  display: grid;
+  min-height: 100vh;
+  place-content: center;
+  gap: 1rem;
+  padding: 2rem;
+  text-align: center;
+}
+
+.brand {
+  justify-self: center;
+  color: inherit;
+  font-size: 2.5rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.brand-dot {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-left: 0.2rem;
+  border-radius: 50%;
+  background: #a43b20;
+}
+
+.app-intro {
+  margin: 0;
+  color: #685a52;
+}
