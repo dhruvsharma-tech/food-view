@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { apiMessage } from '../../api/client.js';
+import { Brand, Button, InlineError, Tabs, TextField } from '../../components/DesignSystem.jsx';
 import { useAuthStore } from '../../store/auth.js';
-import './auth.css';
 
 export default function AuthPage() {
   const [mode, setMode] = useState('login');
@@ -34,24 +34,31 @@ export default function AuthPage() {
 
   return <main className="auth-page">
     <section className="auth-card" aria-labelledby="auth-title">
-      <a className="brand" href="/" aria-label="FoodView home">FoodView<i className="brand-dot" aria-hidden="true" /></a>
+      <Brand />
       <h1 id="auth-title">{mode === 'login' ? 'Welcome back' : 'Create your account'}</h1>
-      <p>Discover local food and collect it fresh from the restaurant.</p>
-      <div className="auth-mode" role="tablist" aria-label="Account access">
-        <button type="button" role="tab" aria-selected={mode === 'login'} onClick={() => { setMode('login'); setError(''); }}>Sign in</button>
-        <button type="button" role="tab" aria-selected={mode === 'register'} onClick={() => { setMode('register'); setError(''); }}>Create account</button>
-      </div>
+      <p className="muted">Discover local food and collect it fresh from the restaurant.</p>
+      <Tabs
+        id="auth-mode"
+        className="auth-mode tabs-inline"
+        label="Account access"
+        items={[{ id: 'login', label: 'Sign in' }, { id: 'register', label: 'Create account' }]}
+        value={mode}
+        onChange={(nextMode) => { setMode(nextMode); setError(''); }}
+      />
       {mode === 'register' && <div className="role-switch" aria-label="Account type">
         <button type="button" aria-pressed={role === 'CUSTOMER'} onClick={() => setRole('CUSTOMER')}>Customer</button>
         <button type="button" aria-pressed={role === 'FOOD_PARTNER'} onClick={() => setRole('FOOD_PARTNER')}>Food partner</button>
       </div>}
-      <form onSubmit={submit}>
-        {mode === 'register' && <div className="field"><label htmlFor="name">Full name</label><input id="name" autoComplete="name" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} required minLength={2} maxLength={120} /></div>}
-        <div className="field"><label htmlFor="email">Email</label><input id="email" type="email" autoComplete="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} required /></div>
-        <div className="field"><label htmlFor="password">Password</label><input id="password" type="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} required minLength={mode === 'register' ? 10 : 1} /><small>{mode === 'register' ? 'Use at least 10 characters.' : 'Your password stays private.'}</small></div>
-        {error && <p className="auth-error" role="alert">{error}</p>}
-        <button className="auth-submit" type="submit" disabled={busy}>{busy ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'}</button>
-      </form>
+      <div id="auth-mode-panel" role="tabpanel" aria-labelledby={`auth-mode-tab-${mode}`} tabIndex={-1}>
+        <form onSubmit={submit}>
+          {mode === 'register' && <TextField id="name" label="Full name" autoComplete="name" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} required minLength={2} maxLength={120} />}
+          <TextField id="email" label="Email" type="email" autoComplete="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} required />
+          <TextField id="password" label="Password" type="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} required minLength={mode === 'register' ? 10 : 1} hint={mode === 'register' ? 'Use at least 10 characters.' : 'Your password stays private.'} />
+          <InlineError message={error} />
+          <Button type="submit" disabled={busy}>{busy ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'}</Button>
+        </form>
+      </div>
+      <p className="auth-back"><Link to="/">Back to browsing</Link></p>
     </section>
   </main>;
 }
