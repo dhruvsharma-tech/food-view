@@ -1,0 +1,385 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  CUSTOMER
+  FOOD_PARTNER
+}
+
+enum DishType {
+  VEG
+  NON_VEG
+}
+
+enum MediaType {
+  IMAGE
+  VIDEO
+  CAPTION
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  PLACED
+  ACCEPTED
+  PREPARING
+  READY_FOR_PICKUP
+  COMPLETED
+  REJECTED
+  CANCELLED
+  EXPIRED
+}
+
+enum PaymentStatus {
+  CREATED
+  AUTHORIZED
+  CAPTURED
+  FAILED
+  REFUND_PENDING
+  PARTIALLY_REFUNDED
+  REFUNDED
+}
+
+enum PaymentProvider {
+  RAZORPAY
+  MOCK
+}
+
+enum NotificationType {
+  ORDER_UPDATE
+  REVIEW
+  SYSTEM
+}
+
+model User {
+  id                    String              @id @default(cuid())
+  email                 String              @unique @db.VarChar(320)
+  passwordHash          String              @db.VarChar(255)
+  name                  String              @db.VarChar(120)
+  phone                 String?             @db.VarChar(24)
+  role                  UserRole            @default(CUSTOMER)
+  foodPreferences       String[]            @default([])
+  notificationSettings  Json                @default("{}") @db.JsonB
+  createdAt             DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime            @updatedAt @db.Timestamptz(3)
+  restaurant            Restaurant?         @relation("RestaurantOwner")
+  cart                  Cart?
+  orders                Order[]             @relation("CustomerOrders")
+  reviews               Review[]
+  likes                 DishLike[]
+  savedDishes           SavedDish[]
+  savedRestaurants      SavedRestaurant[]
+  follows               RestaurantFollow[]
+  collections           Collection[]
+  notifications         Notification[]
+
+  @@index([role, createdAt])
+}
+
+model Restaurant {
+  id                 String              @id @default(cuid())
+  ownerId            String              @unique
+  name               String              @db.VarChar(160)
+  slug               String              @unique @db.VarChar(180)
+  description        String              @default("") @db.VarChar(1200)
+  logoUrl            String?             @db.VarChar(2048)
+  coverUrl           String?             @db.VarChar(2048)
+  address            String              @db.VarChar(300)
+  city               String              @default("Vidisha") @db.VarChar(100)
+  latitude           Decimal             @db.Decimal(9, 6)
+  longitude          Decimal             @db.Decimal(9, 6)
+  location           Unsupported("geography(Point,4326)")?
+  isOpen             Boolean             @default(false)
+  defaultPrepMinutes Int                 @default(20)
+  createdAt          DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime            @updatedAt @db.Timestamptz(3)
+  owner              User                @relation("RestaurantOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  hours              OperatingHours[]
+  dishes             Dish[]
+  carts              Cart[]
+  orders             Order[]
+  reviews            Review[]
+  followers          RestaurantFollow[]
+  savedBy            SavedRestaurant[]
+
+  @@index([city, isOpen])
+  @@index([latitude, longitude])
+}
+
+model OperatingHours {
+  id           String     @id @default(cuid())
+  restaurantId String
+  weekday      Int
+  openTime     String     @db.VarChar(5)
+  closeTime    String     @db.VarChar(5)
+  isClosed     Boolean    @default(false)
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+
+  @@unique([restaurantId, weekday])
+  @@index([restaurantId, weekday])
+}
+
+model Category {
+  id        String   @id @default(cuid())
+  name      String   @unique @db.VarChar(80)
+  slug      String   @unique @db.VarChar(90)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  dishes    Dish[]
+
+  @@index([sortOrder, name])
+}
+
+model Dish {
+  id           String         @id @default(cuid())
+  restaurantId String
+  categoryId   String?
+  name         String         @db.VarChar(160)
+  description  String         @default("") @db.VarChar(1600)
+  ingredients  String[]       @default([])
+  pricePaise   Int
+  type         DishType
+  prepMinutes  Int            @default(20)
+  isAvailable  Boolean        @default(true)
+  isPublished  Boolean        @default(false)
+  isArchived   Boolean        @default(false)
+  createdAt    DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime       @updatedAt @db.Timestamptz(3)
+  restaurant   Restaurant     @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  category     Category?      @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  media        DishMedia[]
+  cartItems    CartItem[]
+  orderItems   OrderItem[]
+  likes        DishLike[]
+  savedBy      SavedDish[]
+  reviews      Review[]
+  collectionItems CollectionItem[]
+
+  @@index([restaurantId, isPublished, isAvailable, isArchived])
+  @@index([categoryId, type, pricePaise])
+  @@index([name])
+}
+
+model DishMedia {
+  id        String    @id @default(cuid())
+  dishId    String
+  type      MediaType
+  url       String    @db.VarChar(2048)
+  thumbnail String?   @db.VarChar(2048)
+  altText   String    @default("") @db.VarChar(240)
+  sortOrder Int       @default(0)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  dish      Dish      @relation(fields: [dishId], references: [id], onDelete: Cascade)
+
+  @@index([dishId, type, sortOrder])
+}
+
+model Cart {
+  id           String     @id @default(cuid())
+  userId       String     @unique
+  restaurantId String
+  updatedAt    DateTime   @updatedAt @db.Timestamptz(3)
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  items        CartItem[]
+}
+
+model CartItem {
+  id        String   @id @default(cuid())
+  cartId    String
+  dishId    String
+  quantity  Int      @default(1)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  cart      Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  dish      Dish     @relation(fields: [dishId], references: [id], onDelete: Restrict)
+
+  @@unique([cartId, dishId])
+  @@index([cartId])
+}
+
+model Order {
+  id             String        @id @default(cuid())
+  customerId     String
+  restaurantId   String
+  status         OrderStatus   @default(PENDING_PAYMENT)
+  totalPaise     Int
+  currency       String        @default("INR") @db.Char(3)
+  pickupOtpHash  String?       @db.VarChar(255)
+  pickupOtpCiphertext String?  @db.Text
+  otpAttempts    Int           @default(0)
+  otpLockedUntil DateTime?     @db.Timestamptz(3)
+  placedAt       DateTime      @default(now()) @db.Timestamptz(3)
+  acceptedAt     DateTime?     @db.Timestamptz(3)
+  readyAt        DateTime?     @db.Timestamptz(3)
+  collectedAt    DateTime?     @db.Timestamptz(3)
+  expiresAt      DateTime?     @db.Timestamptz(3)
+  cancelledAt    DateTime?     @db.Timestamptz(3)
+  cancelReason   String?       @db.VarChar(300)
+  createdAt      DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @db.Timestamptz(3)
+  customer       User          @relation("CustomerOrders", fields: [customerId], references: [id], onDelete: Restrict)
+  restaurant     Restaurant    @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
+  items          OrderItem[]
+  payments       Payment[]
+  statusHistory  OrderStatusHistory[]
+  reviews        Review[]
+
+  @@index([customerId, createdAt])
+  @@index([restaurantId, status, createdAt])
+  @@index([status, expiresAt])
+}
+
+model OrderItem {
+  id             String   @id @default(cuid())
+  orderId        String
+  dishId         String
+  dishName       String   @db.VarChar(160)
+  unitPricePaise Int
+  quantity       Int
+  type           DishType
+  order          Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  dish           Dish     @relation(fields: [dishId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+}
+
+model Payment {
+  id                 String          @id @default(cuid())
+  orderId            String
+  provider           PaymentProvider
+  status             PaymentStatus   @default(CREATED)
+  amountPaise        Int
+  idempotencyKey     String          @unique @db.VarChar(120)
+  razorpayOrderId    String?         @unique @db.VarChar(120)
+  razorpayPaymentId  String?         @unique @db.VarChar(120)
+  refundId           String?         @unique @db.VarChar(120)
+  refundedPaise      Int             @default(0)
+  paidAt             DateTime?       @db.Timestamptz(3)
+  refundedAt         DateTime?       @db.Timestamptz(3)
+  createdAt          DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime        @updatedAt @db.Timestamptz(3)
+  order              Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, status])
+  @@index([status, createdAt])
+}
+
+model OrderStatusHistory {
+  id        String      @id @default(cuid())
+  orderId   String
+  status    OrderStatus
+  note      String?     @db.VarChar(300)
+  createdAt DateTime    @default(now()) @db.Timestamptz(3)
+  order     Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, createdAt])
+}
+
+model DishLike {
+  userId    String
+  dishId    String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dish      Dish     @relation(fields: [dishId], references: [id], onDelete: Cascade)
+
+  @@id([userId, dishId])
+  @@index([dishId, createdAt])
+}
+
+model SavedDish {
+  userId    String
+  dishId    String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dish      Dish     @relation(fields: [dishId], references: [id], onDelete: Cascade)
+
+  @@id([userId, dishId])
+  @@index([userId, createdAt])
+}
+
+model SavedRestaurant {
+  userId       String
+  restaurantId String
+  createdAt    DateTime   @default(now()) @db.Timestamptz(3)
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+
+  @@id([userId, restaurantId])
+  @@index([userId, createdAt])
+}
+
+model RestaurantFollow {
+  userId       String
+  restaurantId String
+  createdAt    DateTime   @default(now()) @db.Timestamptz(3)
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+
+  @@id([userId, restaurantId])
+  @@index([restaurantId, createdAt])
+}
+
+model Collection {
+  id        String           @id @default(cuid())
+  userId    String
+  name      String           @db.VarChar(80)
+  createdAt DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime         @updatedAt @db.Timestamptz(3)
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items     CollectionItem[]
+
+  @@unique([userId, name])
+  @@index([userId, updatedAt])
+}
+
+model CollectionItem {
+  collectionId String
+  dishId       String
+  createdAt    DateTime   @default(now()) @db.Timestamptz(3)
+  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  dish         Dish       @relation(fields: [dishId], references: [id], onDelete: Cascade)
+
+  @@id([collectionId, dishId])
+  @@index([dishId])
+}
+
+model Review {
+  id           String     @id @default(cuid())
+  userId       String
+  restaurantId String
+  dishId       String
+  orderId      String
+  rating       Int
+  body         String     @default("") @db.VarChar(1200)
+  reply        String?    @db.VarChar(1200)
+  repliedAt    DateTime?  @db.Timestamptz(3)
+  createdAt    DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime   @updatedAt @db.Timestamptz(3)
+  user         User       @relation(fields: [userId], references: [id], onDelete: Restrict)
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
+  dish         Dish       @relation(fields: [dishId], references: [id], onDelete: Restrict)
+  order        Order      @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, orderId, dishId])
+  @@index([restaurantId, createdAt])
+  @@index([dishId, createdAt])
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  type      NotificationType
+  title     String           @db.VarChar(140)
+  body      String           @db.VarChar(500)
+  data      Json             @default("{}") @db.JsonB
+  readAt    DateTime?        @db.Timestamptz(3)
+  createdAt DateTime         @default(now()) @db.Timestamptz(3)
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+}
