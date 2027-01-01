@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import AuthPage from './features/auth/AuthPage.jsx';
+import DishesPage from './features/partner/DishesPage.jsx';
 import SettingsPage from './features/partner/SettingsPage.jsx';
 import CustomerLayout from './layouts/CustomerLayout.jsx';
 import PartnerLayout from './layouts/PartnerLayout.jsx';
@@ -33,7 +34,7 @@ function AppRoutes() {
         <Route index element={<Navigate to="overview" replace />} />
         <Route path="overview" element={<PlaceholderPage title="Overview" />} />
         <Route path="orders" element={<PlaceholderPage title="Orders" />} />
-        <Route path="dishes" element={<PlaceholderPage title="Dishes" />} />
+        <Route path="dishes" element={<DishesPage />} />
         <Route path="reviews" element={<PlaceholderPage title="Reviews" />} />
         <Route path="earnings" element={<PlaceholderPage title="Earnings" />} />
         <Route path="settings" element={<SettingsPage />} />
