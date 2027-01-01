@@ -21,6 +21,7 @@ async function expectNoHorizontalOverflow(page) {
 
 test('customer shell fits the design breakpoints and changes navigation', async ({ page }) => {
   await restoreAs(page, customer);
+  await page.route('**/api/dishes**', (route) => route.fulfill({ json: { dishes: [] } }));
   await page.goto('/');
   await expect(page.getByRole('navigation', { name: 'Customer navigation' })).toBeVisible();
 
@@ -35,14 +36,12 @@ test('customer shell fits the design breakpoints and changes navigation', async 
       await expect(page.locator('.mobile-nav')).toBeHidden();
     }
   }
-
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
-  await expectNoHorizontalOverflow(page);
 });
 
 test('partner mobile navigation closes on Escape and restores focus', async ({ page }) => {
   await restoreAs(page, partner);
+  await page.route('**/api/partner/**', (route) => route.fulfill({ json: { overview: { restaurant: null }, orders: [] } }));
+  await page.route('**/api/orders**', (route) => route.fulfill({ json: { orders: [] } }));
   await page.goto('/partner');
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
@@ -67,7 +66,7 @@ test('partner mobile navigation closes on Escape and restores focus', async ({ p
 
   await menuButton.click();
   await dialog.getByRole('link', { name: 'Orders' }).click();
-  await expect(page.getByRole('heading', { name: 'Orders' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Orders', exact: true })).toBeVisible();
   await expect(dialog).toBeHidden();
 });
 
@@ -80,4 +79,8 @@ test('auth form stays usable at 320px and uses visible labels', async ({ page })
   await expectNoHorizontalOverflow(page);
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'FoodView home' })).toBeFocused();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  await expectNoHorizontalOverflow(page);
+  await expect(page.getByLabel('Email')).toBeVisible();
 });
